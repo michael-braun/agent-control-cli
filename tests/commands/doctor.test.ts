@@ -14,6 +14,8 @@ describe('doctor command', () => {
     vi.doMock('../../src/utils/doctor/check-repositories.js', () => ({ checkRepositories: vi.fn(() => ({ issues: 0, fixes: [] })) }));
     vi.doMock('../../src/utils/doctor/check-symlinks.js', () => ({ checkOrphanedSymlinks: vi.fn(() => ({ issues: 0, fixes: [] })) }));
     vi.doMock('../../src/utils/doctor/check-agents.js', () => ({ checkAgents: vi.fn(() => ({ issues: 0, validAgents: [], orphanedAgents: [] })) }));
+    vi.doMock('../../src/utils/doctor/check-cron.js', () => ({ checkCron: vi.fn(() => ({ issues: 0, fixes: [] })) }));
+    vi.doMock('../../src/utils/doctor/check-repo-dirty.js', () => ({ checkRepoDirty: vi.fn(() => ({ issues: 0, dirtyRepos: [] })) }));
 
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
 

@@ -152,6 +152,7 @@
   - Fehlerhafte oder inkonsistente Config-Dateien
   - Agenten, die nicht mehr im Repository enthalten, aber noch lokal installiert sind
   - Duplizierte Auto-Update CronJobs (reduziert auf einen einzigen)
+  - Uncommittete Änderungen in Git-Repositories (bietet an, diese zu verwerfen)
 - Jedes Problem wird in einer eigenen Funktion/Datei analysiert (unter `utils/doctor/`).
 
 ---

@@ -6,6 +6,7 @@ import { checkRepositories } from '../utils/doctor/check-repositories.js';
 import { checkOrphanedSymlinks } from '../utils/doctor/check-symlinks.js';
 import { checkAgents } from '../utils/doctor/check-agents.js';
 import { checkCron } from '../utils/doctor/check-cron.js';
+import { checkRepoDirty } from '../utils/doctor/check-repo-dirty.js';
 
 export async function doctor(): Promise<void> {
   console.log('\n🔍 Running diagnostics...\n');
@@ -29,6 +30,10 @@ export async function doctor(): Promise<void> {
   const repoResult = checkRepositories();
   totalIssues += repoResult.issues;
   allFixes.push(...repoResult.fixes);
+  
+  // Check for uncommitted changes
+  const dirtyResult = checkRepoDirty();
+  totalIssues += dirtyResult.issues;
   
   // Check orphaned symlinks
   const symlinkResult = checkOrphanedSymlinks();
@@ -89,6 +94,34 @@ export async function doctor(): Promise<void> {
               totalFixed++;
             } catch (err) {
               console.error(`  ✗ Failed to remove '${agent.name}': ${(err as Error).message}`);
+            }
+          }
+        }
+      }
+      
+      // Handle dirty repositories
+      if (dirtyResult.dirtyRepos.length > 0) {
+        console.log(`\n  Found ${dirtyResult.dirtyRepos.length} repositor${dirtyResult.dirtyRepos.length !== 1 ? 'ies' : 'y'} with uncommitted changes:`);
+        for (const repo of dirtyResult.dirtyRepos) {
+          console.log(`    - ${repo.name} (${repo.path})`);
+        }
+        
+        const { confirm: confirmDiscard } = await import('@inquirer/prompts');
+        const shouldDiscard = await confirmDiscard({
+          message: 'Discard uncommitted changes in these repositories?',
+          default: false
+        });
+        
+        if (shouldDiscard) {
+          const { execSync } = await import('child_process');
+          for (const repo of dirtyResult.dirtyRepos) {
+            try {
+              execSync('git checkout -- .', { cwd: repo.path, stdio: 'ignore' });
+              execSync('git clean -fd', { cwd: repo.path, stdio: 'ignore' });
+              console.log(`  ✓ Discarded changes in '${repo.name}'`);
+              totalFixed++;
+            } catch (err) {
+              console.error(`  ✗ Failed to discard changes in '${repo.name}': ${(err as Error).message}`);
             }
           }
         }
