@@ -1,7 +1,8 @@
+import { isAutoUpdateEnabled, enableAutoUpdate, disableAutoUpdate } from '../utils/cron.js';
 import { ensureSettings, saveSettings, detectTools, formatTools, TOOL_LABELS } from '../utils/settings.js';
 import { SKILL_TARGETS, type SkillTarget } from '../types.js';
 
-export async function settingsTool(): Promise<void> {
+async function toolsSetting(): Promise<void> {
   const { checkbox } = await import('@inquirer/prompts');
   const { settings } = ensureSettings();
   const detected = detectTools();
@@ -20,4 +21,42 @@ export async function settingsTool(): Promise<void> {
 
   saveSettings({ ...settings, tools: [...tools] });
   console.log(`\nSaved. Skills will be installed for: ${formatTools(tools)}\n`);
+}
+
+export async function settingsTool(): Promise<void> {
+  const { select } = await import('@inquirer/prompts');
+
+  while (true) {
+    const enabled = isAutoUpdateEnabled();
+    const { settings } = ensureSettings();
+
+    const action = await select({
+      message: `⚙️  Settings — Tools: ${formatTools(settings.tools)} | Auto-Update: ${enabled ? '\x1b[32menabled\x1b[0m' : '\x1b[33mdisabled\x1b[0m'}`,
+      loop: false,
+      choices: [
+        { name: '🧰  Tools I use (Kiro / Claude Code)', value: 'tools' },
+        { name: enabled ? '⏹  Disable auto-update' : '▶️  Enable auto-update (every 6h)', value: 'toggle' },
+        { name: '← Back', value: 'back' }
+      ],
+      default: 'back'
+    });
+
+    if (action === 'back') break;
+
+    try {
+      if (action === 'tools') {
+        await toolsSetting();
+      } else if (enabled) {
+        disableAutoUpdate();
+        console.log('\n  Auto-update disabled.\n');
+      } else {
+        enableAutoUpdate();
+        console.log('\n  Auto-update enabled (every 6 hours).\n');
+        console.log('  Logs: ~/.agent-control/logs/auto-update.log\n');
+      }
+    } catch (err) {
+      if ((err as any).name === 'ExitPromptError') throw err;
+      console.error('Error:', (err as Error).message);
+    }
+  }
 }

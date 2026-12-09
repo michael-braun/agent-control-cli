@@ -7,6 +7,7 @@ import { ensureSettings, formatTools } from '../utils/index.js';
 import { update } from '../commands/update.js';
 import { cleanup } from '../commands/cleanup.js';
 import { doctor } from '../commands/doctor.js';
+import { checkForUpdate } from '../utils/index.js';
 
 export async function interactive(): Promise<void> {
   const { select } = await import('@inquirer/prompts');
@@ -18,19 +19,23 @@ export async function interactive(): Promise<void> {
       : '\nNo supported tool detected – defaulting to Kiro. Change this under Settings.');
   }
 
+  const updateMsg = await checkForUpdate();
+
   while (true) {
     console.log('\n');
+    if (updateMsg) console.log(`  ⬆️  ${updateMsg}\n`);
     
     const action = await select({
       message: 'What would you like to do?',
+      loop: false,
       choices: [
         { name: '🔄  Update repositories', value: 'update' },
         { name: '📚  Manage repositories', value: 'list-repos' },
         { name: '🤖  Agents', value: 'agents' },
         { name: '📝  Skills', value: 'skills' },
+        { name: '⚙️  Settings', value: 'settings' },
         { name: '🩺  Doctor (diagnose & fix)', value: 'doctor' },
         { name: '🧹  Cleanup symlinks', value: 'cleanup' },
-        { name: '⚙️   Settings', value: 'settings' },
         { name: '👋  Exit', value: 'exit' }
       ]
     });
@@ -53,6 +58,9 @@ export async function interactive(): Promise<void> {
           break;
         case 'skills':
           await skillsTool();
+          break;
+        case 'settings':
+          await settingsTool();
           break;
         case 'doctor':
           await doctor();

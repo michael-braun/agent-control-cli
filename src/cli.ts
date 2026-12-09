@@ -18,8 +18,12 @@ import {
   listInstalledSkills,
   listAvailableSkills,
   showSkillInfo,
-  listAvailableSteerings
+  listAvailableSteerings,
+  settings,
+  enableAutoUpdateCommand,
+  disableAutoUpdateCommand
 } from './commands/index.js';
+import { checkForUpdate } from './utils/index.js';
 
 const program = new Command();
 
@@ -120,7 +124,38 @@ program
   .description('Start interactive mode')
   .action(interactive);
 
-program.parseAsync().catch((err) => {
+const settingsCmd = program
+  .command('settings')
+  .description('Manage settings');
+
+settingsCmd
+  .command('show')
+  .description('Show current settings')
+  .action(settings);
+
+settingsCmd
+  .command('auto-update-on')
+  .description('Enable auto-update cronjob')
+  .action(enableAutoUpdateCommand);
+
+settingsCmd
+  .command('auto-update-off')
+  .description('Disable auto-update cronjob')
+  .action(disableAutoUpdateCommand);
+
+const isInteractive = !process.argv.slice(2).length || process.argv[2] === 'interactive';
+const updateCheck = isInteractive ? null : checkForUpdate();
+
+(async () => {
+  if (updateCheck) {
+    const updateMsg = await updateCheck;
+    if (updateMsg) {
+      const border = '#'.repeat(updateMsg.length + 12);
+      console.log(`\n  ${border}\n  ###   ${updateMsg}   ###\n  ${border}\n`);
+    }
+  }
+  await program.parseAsync();
+})().catch((err) => {
   console.error(`Error: ${err.message}`);
   process.exit(1);
 });

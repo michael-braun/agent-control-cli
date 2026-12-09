@@ -22,6 +22,7 @@
 - Geklonte Repositories: `~/.agent-control/repos/`
 - Installierte Agenten: `~/.agent-control/agents/`
 - Installierte Skills: `~/.agent-control/skills/`
+- Logs: `~/.agent-control/logs/`
 - Kiro-Agent-Symlinks: `~/.kiro/agents/`
 - Kiro-Skill-Symlinks: `~/.kiro/skills/`
 
@@ -32,7 +33,15 @@
 | **Command** | Per CLI angebotenes Kommando: `agent-control <command-name> [args]` |
 | **Tool**    | Intern im interaktiven Modus angebotene Funktion |
 
-### 1.4 UX-Konventionen (interaktiver Modus)
+### 1.4 Update-Hinweis
+
+- Beim Start der CLI wird geprüft, ob eine neuere Version auf npm verfügbar ist.
+- Dafür wird die npm-Registry abgefragt (Timeout: 3 Sekunden).
+- Ist eine neuere Version vorhanden, wird ein Hinweis mit aktueller und neuer Version sowie dem Install-Befehl angezeigt.
+- Fehler bei der Prüfung werden stillschweigend ignoriert (kein Abbruch, keine Fehlermeldung).
+- Der Hinweis erscheint sowohl im CLI-Command-Modus als auch im interaktiven Modus.
+
+### 1.5 UX-Konventionen (interaktiver Modus)
 
 - Interaktive Listen mit Aktionen haben standardmäßig **Back** ausgewählt.
 - Die Back-Option hat immer einen **Zurück-Pfeil** (←) vor dem Text.
@@ -40,6 +49,7 @@
   - Hinter dem Repository-Namen: **grüner Punkt** = Git-Support, **oranger Punkt** = kein Git.
 - Git-Support-Status wird grün (aktiv) oder orange (deaktiviert) hervorgehoben.
 - Schöne Icons (mit Space getrennt) vor Menüeinträgen.
+- Alle `select`-Prompts verwenden `loop: false` (kein Umbruch am Listenende).
 
 ---
 
@@ -127,6 +137,7 @@
 - Bricht mit Fehlermeldung ab, wenn uncommittete Änderungen in einem Git-Repository vorliegen.
 - Führt anschließend die Repository-Analyse und den `cleanup`-Command aus.
 - Speichert den Zeitpunkt des letzten Updates in den Meta-Daten.
+- Schreibt Logs nach `~/.agent-control/logs/auto-update.log` (Timestamps bei Start, pro Repo und Ende).
 
 #### `cleanup`
 
@@ -140,7 +151,31 @@
   - Fehlerhafte Symlinks
   - Fehlerhafte oder inkonsistente Config-Dateien
   - Agenten, die nicht mehr im Repository enthalten, aber noch lokal installiert sind
+  - Duplizierte Auto-Update CronJobs (reduziert auf einen einzigen)
+  - Uncommittete Änderungen in Git-Repositories (bietet an, diese zu verwerfen)
 - Jedes Problem wird in einer eigenen Funktion/Datei analysiert (unter `utils/doctor/`).
+
+---
+
+### 2.6 Settings
+
+#### `settings show`
+
+- Zeigt den aktuellen Status des Auto-Update CronJobs (enabled/disabled).
+
+#### `settings auto-update-on`
+
+- Registriert einen CronJob für den aktuellen Benutzer, der alle 6 Stunden `agentctl update` ausführt.
+- Schreibt Ausgabe nach `~/.agent-control/logs/auto-update.log`.
+- Fehler, wenn bereits aktiviert.
+
+#### `settings auto-update-off`
+
+- Entfernt den Auto-Update CronJob.
+
+#### Automatisches Entfernen bei Deinstallation
+
+- Beim `npm uninstall -g` des Packages wird der CronJob automatisch entfernt (`preuninstall`-Script).
 
 ---
 
@@ -164,9 +199,10 @@ Wird ausgeführt bei: `add-repo`, `update`.
 
 #### 3.1.2 Resources-Analyse
 
-- Gleiche Analyse wie beim `prompt`-Feld für alle Pfade im `resources`-Array.
+- Gleiche Analyse wie beim `prompt`-Feld für alle **String-Einträge** im `resources`-Array.
 - URLs mit Protokoll `skill://` werden entsprechend verarbeitet.
 - Dateien müssen mit **absoluten Pfaden** referenziert werden.
+- **Objekt-Einträge** (z.B. `{ "type": "knowledgeBase", ... }`) werden bei der Analyse übersprungen – sie enthalten keine zu analysierenden Dateien.
 
 #### 3.1.3 `skill://`-Referenzen
 
@@ -205,6 +241,7 @@ Wird ausgeführt bei: `add-repo`, `update`.
    - Pfade zu bekannten Dateien werden angepasst: Prefix `./agent-control_<agent-id>/` (kein doppeltes `./`).
    - Angepasste Pfade beginnen immer mit `./`.
    - Das Property `id` wird aus der Datei entfernt.
+   - **Objekt-Einträge** im `resources`-Array (z.B. `knowledgeBase`) werden unverändert durchgereicht, wobei `file://`-Pfade im `source`-Feld auf absolute Pfade aufgelöst werden.
 3. Alle weiteren Dateien werden nach `~/.agent-control/agents/<agent-id>/files` kopiert.
 4. Symlinks werden in `~/.kiro/agents/` erstellt:
    - JSON: `agent-control_<agent-id>.json`
@@ -235,8 +272,9 @@ Reihenfolge der Einträge (jeweils mit Icon):
 2. 📚 Manage Repositories
 3. 🤖 Agents
 4. 📝 Skills
-5. 🩺 Doctor
-6. 🧹 Cleanup
+5. ⚙️ Settings
+6. 🩺 Doctor
+7. 🧹 Cleanup
 
 ### 5.2 Repository-Management (Tool)
 
@@ -295,7 +333,13 @@ Analog zum Agents-Tool. Nutzt `@inquirer/checkbox` für direkte Selektion/Desele
 - **Leertaste** togglet Aktivierung/Deaktivierung eines Skills.
 - **Enter** bestätigt die Auswahl und führt die Änderungen sofort durch.
 
-### 5.5 Wartung (Tools)
+### 5.5 Settings (Tool)
+
+- Zeigt den aktuellen Status des Auto-Update CronJobs.
+- Toggle-Option: Auto-Update aktivieren/deaktivieren.
+- Standardmäßig ist **Back** ausgewählt.
+
+### 5.6 Wartung (Tools)
 
 #### Doctor
 

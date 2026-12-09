@@ -6,3 +6,6 @@ export { ensureSettings, detectTools, saveSettings, readSettings, formatTools } 
 export { hashPath } from './hash.js';
 export { isGitRepository, hasUncommittedChanges } from './git.js';
 export { selectAgentInteractive } from './interactive.js';
+export { checkForUpdate } from './update-check.js';
+export { isAutoUpdateEnabled, enableAutoUpdate, disableAutoUpdate } from './cron.js';
+export { writeUpdateLog } from './log.js';
