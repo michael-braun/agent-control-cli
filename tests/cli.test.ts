@@ -16,6 +16,7 @@ describe('cli bootstrap', () => {
     const commandApi = {
       name: vi.fn(() => commandApi),
       description,
+      option: vi.fn(() => commandApi),
       version: vi.fn(() => commandApi),
       action,
       command,
@@ -24,7 +25,7 @@ describe('cli bootstrap', () => {
     };
 
     vi.doMock('commander', () => ({
-      Command: vi.fn(() => commandApi)
+      Command: vi.fn(function () { return commandApi; })
     }));
 
     vi.doMock('../src/commands/index.js', () => ({
