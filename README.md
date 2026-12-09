@@ -1,6 +1,6 @@
 # agent-control-cli
 
-CLI to manage agent repositories and install/uninstall agents for Kiro.
+CLI to manage agent repositories and install/uninstall agents for Kiro and skills for Kiro and Claude Code.
 
 ## Quick Start
 
@@ -83,18 +83,32 @@ agent-control info <repo> <agent-id>
 agent-control install <repo> <agent-id>
 agent-control uninstall <repo> <agent-id>
 
+# Skill management (targets: kiro (default), claude, or all)
+agent-control list-available-skills <repo>
+agent-control install-skill <repo> <skill-id> [--target kiro,claude]
+agent-control uninstall-skill <repo> <skill-id>
+agent-control list-skills
+
 # Maintenance
 agent-control update
 agent-control cleanup
 agent-control doctor
 ```
 
+## Settings (interactive mode)
+
+On first start, interactive mode detects which tools you use (Kiro, Claude Code) and stores that
+in `~/.agent-control/config.json` under `settings.tools`. Change it any time via **⚙️ Settings**:
+toggle Kiro and/or Claude Code (at least one). Skills selected in **📝 Skills** are then installed for all chosen tools
+without further prompts. The non-interactive `install-skill` command still uses `--target` (default `kiro`).
+
 ## Where Data Is Stored
 
 - Config: `~/.agent-control/config.json`
 - Cloned repositories: `~/.agent-control/repos/`
 - Installed agent files: `~/.agent-control/agents/`
-- Kiro symlinks: `~/.kiro/agents/`
+- Kiro symlinks: `~/.kiro/agents/` and `~/.kiro/skills/`
+- Claude Code skill symlinks: `~/.claude/skills/` (only with `--target claude`)
 
 ## Troubleshooting
 

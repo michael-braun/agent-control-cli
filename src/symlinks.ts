@@ -1,8 +1,8 @@
 import { relative, dirname, join, isAbsolute, resolve, basename } from 'path';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, readdirSync, statSync } from 'fs';
-import type { Agent, AgentJson, Skill } from './types.js';
+import type { Agent, AgentJson, Skill, SkillTarget } from './types.js';
 import { readConfig, writeConfig, createSymlink, removeSymlink, getRepoPath, getAgentDir, getSkillDir } from './utils/index.js';
-import { KIRO_AGENTS_DIR, KIRO_SKILLS_DIR } from './constants.js';
+import { KIRO_AGENTS_DIR, KIRO_SKILLS_DIR, CLAUDE_SKILLS_DIR } from './constants.js';
 import { loadRepoMeta } from './analyzer.js';
 
 function resolveJsonReference(jsonDir: string, reference: string): string {
@@ -246,7 +246,7 @@ function copyDirRecursive(src: string, dest: string): void {
   }
 }
 
-export function installSkillFiles(skill: Skill): { symlinks: string[] } {
+export function installSkillFiles(skill: Skill, targets: SkillTarget[] = ['kiro']): { symlinks: string[] } {
   const skillDir = getSkillDir(skill.id);
 
   if (existsSync(skillDir)) {
@@ -255,11 +255,21 @@ export function installSkillFiles(skill: Skill): { symlinks: string[] } {
 
   copyDirRecursive(skill.dir, skillDir);
 
-  const symlink = join(KIRO_SKILLS_DIR, `agent-control_${skill.id}`);
-  removeSymlink(symlink);
-  createSymlink(skillDir, symlink);
+  const targetDirs: Record<SkillTarget, string> = {
+    kiro: KIRO_SKILLS_DIR,
+    claude: CLAUDE_SKILLS_DIR
+  };
 
-  return { symlinks: [symlink] };
+  const symlinks: string[] = [];
+  for (const target of new Set(targets)) {
+    const symlink = join(targetDirs[target], `agent-control_${skill.id}`);
+    mkdirSync(targetDirs[target], { recursive: true });
+    removeSymlink(symlink);
+    createSymlink(skillDir, symlink);
+    symlinks.push(symlink);
+  }
+
+  return { symlinks };
 }
 
 export function uninstallSkillFiles(skillId: string): void {

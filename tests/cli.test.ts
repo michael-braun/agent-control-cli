@@ -14,6 +14,7 @@ describe('cli bootstrap', () => {
       Command: class {
         name() { return this; }
         description() { return this; }
+        option() { return this; }
         version() { return this; }
         action() { return this; }
         command() { command(); return this; }

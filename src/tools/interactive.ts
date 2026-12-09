@@ -3,6 +3,7 @@ import { listReposTool } from './list-repos-tool.js';
 import { agentsTool } from './agents-tool.js';
 import { skillsTool } from './skills-tool.js';
 import { settingsTool } from './settings-tool.js';
+import { ensureSettings, formatTools } from '../utils/index.js';
 import { update } from '../commands/update.js';
 import { cleanup } from '../commands/cleanup.js';
 import { doctor } from '../commands/doctor.js';
@@ -11,8 +12,15 @@ import { checkForUpdate } from '../utils/index.js';
 export async function interactive(): Promise<void> {
   const { select } = await import('@inquirer/prompts');
 
+  const { created, detected } = ensureSettings();
+  if (created) {
+    console.log(detected.length
+      ? `\nDetected ${formatTools(detected)} – skills will be installed for it. Change this under Settings.`
+      : '\nNo supported tool detected – defaulting to Kiro. Change this under Settings.');
+  }
+
   const updateMsg = await checkForUpdate();
-  
+
   while (true) {
     console.log('\n');
     if (updateMsg) console.log(`  ⬆️  ${updateMsg}\n`);
@@ -59,6 +67,9 @@ export async function interactive(): Promise<void> {
           break;
         case 'cleanup':
           await cleanup();
+          break;
+        case 'settings':
+          await settingsTool();
           break;
       }
     } catch (err) {
