@@ -2,13 +2,22 @@ import { addRepoTool } from './add-repo-tool.js';
 import { listReposTool } from './list-repos-tool.js';
 import { agentsTool } from './agents-tool.js';
 import { skillsTool } from './skills-tool.js';
+import { settingsTool } from './settings-tool.js';
+import { ensureSettings, formatTools } from '../utils/index.js';
 import { update } from '../commands/update.js';
 import { cleanup } from '../commands/cleanup.js';
 import { doctor } from '../commands/doctor.js';
 
 export async function interactive(): Promise<void> {
   const { select } = await import('@inquirer/prompts');
-  
+
+  const { created, detected } = ensureSettings();
+  if (created) {
+    console.log(detected.length
+      ? `\nDetected ${formatTools(detected)} – skills will be installed for it. Change this under Settings.`
+      : '\nNo supported tool detected – defaulting to Kiro. Change this under Settings.');
+  }
+
   while (true) {
     console.log('\n');
     
@@ -21,6 +30,7 @@ export async function interactive(): Promise<void> {
         { name: '📝  Skills', value: 'skills' },
         { name: '🩺  Doctor (diagnose & fix)', value: 'doctor' },
         { name: '🧹  Cleanup symlinks', value: 'cleanup' },
+        { name: '⚙️   Settings', value: 'settings' },
         { name: '👋  Exit', value: 'exit' }
       ]
     });
@@ -49,6 +59,9 @@ export async function interactive(): Promise<void> {
           break;
         case 'cleanup':
           await cleanup();
+          break;
+        case 'settings':
+          await settingsTool();
           break;
       }
     } catch (err) {

@@ -2,7 +2,7 @@ import { readdirSync, existsSync, statSync } from 'fs';
 import { join } from 'path';
 import { REPOS_DIR } from '../constants.js';
 import { loadRepoMeta } from '../analyzer.js';
-import { readConfig } from '../utils/index.js';
+import { readConfig, ensureSettings, formatTools } from '../utils/index.js';
 import { formatAgentDisplay } from '../format.js';
 import { installSkill } from '../commands/install-skill.js';
 import { uninstallSkill } from '../commands/uninstall-skill.js';
@@ -63,9 +63,12 @@ export async function skillsTool(): Promise<void> {
     return;
   }
 
+  const targets = ensureSettings().settings.tools;
+  if (toInstall.length > 0) console.log(`\nInstalling for: ${formatTools(targets)} (change in Settings)`);
+
   for (const s of toInstall) {
     try {
-      await installSkill(s.repo, s.skillId);
+      await installSkill(s.repo, s.skillId, { target: targets });
     } catch (err) {
       console.error(`Failed to install ${s.name}: ${(err as Error).message}`);
     }

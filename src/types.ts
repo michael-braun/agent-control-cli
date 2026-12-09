@@ -4,13 +4,25 @@ export interface AgentConfig {
   name: string;
 }
 
+export type SkillTarget = 'kiro' | 'claude';
+
+export const SKILL_TARGETS: readonly SkillTarget[] = ['kiro', 'claude'];
+
 export interface SkillConfig {
   id: string;
   repo: string;
   name: string;
+  /** Tools the skill is linked into. Missing means `['kiro']` (legacy configs). */
+  targets?: SkillTarget[];
+}
+
+export interface Settings {
+  /** Tools the interactive mode installs skills for. */
+  tools: SkillTarget[];
 }
 
 export interface Config {
+  settings?: Settings;
   agents: AgentConfig[];
   skills: SkillConfig[];
   symlinks: Record<string, string[]>;

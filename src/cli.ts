@@ -72,6 +72,7 @@ program
 program
   .command('install-skill <repo> <skill-id>')
   .description('Install a skill')
+  .option('-t, --target <targets>', 'comma-separated install targets: kiro, claude (or "all")', 'kiro')
   .action(installSkill);
 
 program

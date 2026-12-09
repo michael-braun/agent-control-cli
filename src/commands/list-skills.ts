@@ -11,7 +11,7 @@ export async function listInstalledSkills(): Promise<void> {
 
   console.log(`\nInstalled skills:\n`);
   for (const skill of config.skills) {
-    console.log(`  ${skill.id} - ${formatAgentDisplay(skill.name, skill.repo)}`);
+    console.log(`  ${skill.id} - ${formatAgentDisplay(skill.name, skill.repo)} [${(skill.targets ?? ['kiro']).join(', ')}]`);
   }
   console.log();
 }

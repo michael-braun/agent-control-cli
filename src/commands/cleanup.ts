@@ -27,7 +27,7 @@ export async function cleanup(): Promise<void> {
     const skill = meta.skills?.find(s => s.id === skillConfig.id);
     if (!skill) continue;
 
-    const { symlinks } = installSkillFiles(skill);
+    const { symlinks } = installSkillFiles(skill, skillConfig.targets);
     registerSymlinks(skill.id, symlinks);
   }
   
